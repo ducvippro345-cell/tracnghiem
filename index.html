@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phiếu Thi — Nền tảng trắc nghiệm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --paper:#FAF6EC;
+    --paper-dim:#F1ECDD;
+    --ink:#1F2A44;
+    --ink-soft:#4A5570;
+    --red:#B23A2E;
+    --gold:#C9A227;
+    --line:#D8D2C2;
+    --green:#2E6E4E;
+    --white:#FFFFFF;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Lora',serif;
+    color:var(--ink);
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  button{
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    font-weight:600;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  button:active{transform:translateY(1px);}
+  input,select,textarea{
+    font-family:'Inter',sans-serif;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:9px 12px;
+    background:var(--white);
+    color:var(--ink);
+    outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--ink); box-shadow:0 0 0 3px rgba(31,42,68,0.08);}
+
+  /* ===== Layout shell ===== */
+  #app{min-height:100vh; display:flex; flex-direction:column;}
+  header.topbar{
+    background:var(--ink);
+    color:var(--paper);
+    padding:14px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky; top:0; z-index:50;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .mark{
+    width:34px;height:34px;border-radius:8px;
+    background:var(--red);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--paper); font-family:'Lora',serif; font-weight:700; font-size:16px;
+    transform:rotate(-4deg);
+  }
+  .brand .name{font-family:'Lora',serif; font-weight:700; font-size:19px; letter-spacing:.2px;}
+  nav.tabs{display:flex; gap:4px; flex-wrap:wrap;}
+  nav.tabs button{
+    background:transparent; color:var(--paper); opacity:.72;
+    padding:9px 14px; font-size:14px; border-radius:7px;
+  }
+  nav.tabs button:hover{opacity:1; background:rgba(255,255,255,.08);}
+  nav.tabs button.active{opacity:1; background:rgba(255,255,255,.14); box-shadow:inset 0 -2px 0 var(--gold);}
+  .userbox{display:flex; align-items:center; gap:10px; font-size:13px;}
+  .userbox .pill{background:rgba(255,255,255,.1); padding:6px 12px; border-radius:20px;}
+  .btn-ghost-topbar{background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--paper);padding:7px 14px;font-size:13px;border-radius:20px;}
+  .btn-ghost-topbar:hover{background:rgba(255,255,255,.1);}
+
+  main{flex:1; padding:32px 28px 60px; max-width:1080px; margin:0 auto; width:100%;}
+
+  .card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+  }
+  .section-title{font-size:26px; margin-bottom:6px;}
+  .section-sub{color:var(--ink-soft); font-size:14.5px; margin-bottom:24px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    font-size:11.5px;
+    color:var(--red);
+    font-weight:600;
+    margin-bottom:6px;
+    display:block;
+  }
+
+  /* buttons */
+  .btn-primary{background:var(--ink); color:var(--paper); padding:11px 20px; font-size:14.5px;}
+  .btn-primary:hover{background:#141c30;}
+  .btn-red{background:var(--red); color:#fff; padding:11px 20px; font-size:14.5px;}
+  .btn-red:hover{background:#98301f;}
+  .btn-outline{background:transparent; border:1.5px solid var(--ink); color:var(--ink); padding:10px 18px; font-size:14px;}
+  .btn-outline:hover{background:var(--ink); color:var(--paper);}
+  .btn-sm{padding:6px 12px; font-size:12.5px; border-radius:6px;}
+  .btn-link{background:none; color:var(--red); padding:0; font-weight:600; font-size:13.5px;}
+  .btn-danger-text{background:none;color:var(--red);padding:4px 8px;font-size:12.5px;}
+  .btn-disabled{background:var(--line); color:#8b8474; cursor:not-allowed;}
+
+  /* auth */
+  .auth-wrap{max-width:420px; margin:40px auto;}
+  .auth-tabs{display:flex; margin-bottom:20px; border-bottom:2px solid var(--line);}
+  .auth-tabs button{flex:1; background:none; padding:12px; font-size:15px; color:var(--ink-soft); border-radius:0;}
+  .auth-tabs button.active{color:var(--ink); box-shadow:inset 0 -3px 0 var(--red);}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:13px; font-weight:600; margin-bottom:5px; color:var(--ink-soft);}
+  .field input, .field select{width:100%;}
+  .form-msg{font-size:13px; margin-top:10px; padding:9px 12px; border-radius:7px;}
+  .form-msg.err{background:#FBEAE7; color:var(--red);}
+  .form-msg.ok{background:#E7F3EC; color:var(--green);}
+  .quick-login{margin-top:16px; text-align:center; font-size:13px; color:var(--ink-soft);}
+
+  /* tables */
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; padding:10px 8px; border-bottom:2px solid var(--ink); font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-soft);}
+  td{padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+  .tag{display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600;}
+  .tag.diff-de{background:#E7F3EC; color:var(--green);}
+  .tag.diff-tb{background:#FBF3DE; color:#8a6d13;}
+  .tag.diff-kho{background:#FBEAE7; color:var(--red);}
+  .tag.cat{background:var(--paper-dim); color:var(--ink-soft);}
+
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px;}
+  .toolbar select, .toolbar input{font-size:13px;}
+  .spacer{flex:1;}
+
+  .empty{
+    border:2px dashed var(--line); border-radius:var(--radius);
+    padding:40px 20px; text-align:center; color:var(--ink-soft); font-size:14px;
+  }
+
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(31,42,68,.45);
+    display:flex; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal{
+    background:var(--white); border-radius:12px; padding:26px;
+    max-width:640px; width:100%; max-height:88vh; overflow-y:auto;
+  }
+  .modal h3{margin-bottom:18px; font-size:20px;}
+  .close-x{float:right; background:none; font-size:20px; color:var(--ink-soft); padding:0 4px;}
+
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .grid-4{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  @media (max-width:640px){ .grid-2,.grid-4{grid-template-columns:1fr;} }
+
+  .option-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .option-row input[type=text]{flex:1;}
+  .option-row .letter{
+    width:26px;height:26px;border-radius:50%;background:var(--paper-dim);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;
+  }
+
+  /* upload dropzone */
+  .dropzone{
+    border:2px dashed var(--gold); border-radius:var(--radius);
+    padding:26px; text-align:center; background:#FEFBF2; cursor:pointer;
+  }
+  .dropzone:hover{background:#FCF6E4;}
+  .dropzone .icon{font-size:28px; margin-bottom:6px;}
+
+  /* exam cards */
+  .exam-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px;}
+  .exam-card{
+    border:1px solid var(--line); border-radius:var(--radius); padding:18px;
+    position:relative; overflow:hidden; background:var(--white);
+  }
+  .exam-card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--red);
+  }
+  .exam-card .exam-meta{display:flex; gap:14px; margin:10px 0 16px; font-size:12.5px; color:var(--ink-soft);}
+  .exam-card .exam-meta span{display:flex; align-items:center; gap:4px;}
+  .shuffle-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase;
+    background:var(--paper-dim); padding:3px 8px; border-radius:6px; color:var(--ink-soft);
+  }
+
+  /* Exam-taking */
+  .exam-header{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--ink); color:var(--paper); padding:16px 22px; border-radius:var(--radius);
+    margin-bottom:22px; position:sticky; top:70px; z-index:20;
+  }
+  .timer{
+    font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600;
+    background:rgba(255,255,255,.1); padding:6px 16px; border-radius:8px;
+  }
+  .timer.low{color:#ffb4a8;}
+  .qnav{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px;}
+  .qnav button{
+    width:32px;height:32px;border-radius:6px;background:var(--paper-dim);
+    color:var(--ink-soft); font-size:12px; font-family:'IBM Plex Mono',monospace;
+  }
+  .qnav button.answered{background:#E7F3EC; color:var(--green);}
+  .qnav button.current{background:var(--ink); color:var(--paper);}
+
+  .question-card{
+    background:var(--white); border:1px solid var(--line); border-radius:var(--radius);
+    padding:26px; margin-bottom:18px; position:relative; border-left:4px solid var(--gold);
+  }
+  .qtag{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); margin-bottom:10px; display:block;}
+  .qtext{font-size:16.5px; line-height:1.6; margin-bottom:18px; font-weight:500;}
+  .choice{
+    display:flex; align-items:flex-start; gap:12px; padding:12px 14px; border-radius:8px;
+    border:1.5px solid var(--line); margin-bottom:9px; cursor:pointer; font-size:14.5px;
+  }
+  .choice:hover{border-color:var(--ink-soft);}
+  .choice.selected{border-color:var(--ink); background:var(--paper-dim);}
+  .choice.correct{border-color:var(--green); background:#E7F3EC;}
+  .choice.wrong{border-color:var(--red); background:#FBEAE7;}
+  .choice input{margin-top:2px;}
+  .choice .clet{font-weight:700; font-family:'IBM Plex Mono',monospace;}
+
+  /* result */
+  .stamp{
+    position:absolute; top:20px; right:24px; font-family:'IBM Plex Mono',monospace; font-weight:700;
+    font-size:12px; padding:6px 12px; border:2px solid var(--green); color:var(--green);
+    border-radius:6px; transform:rotate(6deg); letter-spacing:1px;
+  }
+  .score-hero{
+    text-align:center; padding:34px 20px; border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:24px; background:linear-gradient(180deg, var(--white), var(--paper-dim));
+  }
+  .score-num{font-family:'Lora',serif; font-size:56px; font-weight:700; color:var(--red);}
+  .score-label{color:var(--ink-soft); font-size:14px; margin-top:4px;}
+
+  /* history */
+  .hist-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 4px; border-bottom:1px solid var(--line);
+  }
+  .hist-row:last-child{border-bottom:none;}
+  .ticket{
+    width:44px;height:44px;border-radius:8px; background:var(--paper-dim);
+    display:flex;align-items:center;justify-content:center; flex-shrink:0;
+    font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:13px; color:var(--ink);
+    border:1px dashed var(--line);
+  }
+
+  .checkbox-row{display:flex; align-items:center; gap:8px; font-size:13.5px; margin-bottom:6px;}
+  .helper{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+  .banner-note{
+    background:#FEFBF2; border:1px solid var(--gold); border-radius:8px; padding:12px 16px;
+    font-size:13px; color:#6b5510; margin-bottom:20px;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   PHIẾU THI — Nền tảng trắc nghiệm (single-file demo app)
+   Lưu trữ dữ liệu qua window.storage (persistent artifact storage)
+   ========================================================= */
+
+const S = window.storage;
+let state = {
+  view: 'auth',           // auth | bank | build | take | takingExam | result | history
+  authTab: 'login',
+  currentUser: null,       // {username, fullname, password}
+  bank: [],                // câu hỏi của user hiện tại
+  exams: [],                // đề thi của user hiện tại
+  filterCat: '',
+  filterDiff: '',
+  editingQuestion: null,
+  showQModal: false,
+  showImportModal: false,
+  buildForm: null,
+  activeExam: null,         // đề đang xem chi tiết trước khi làm
+  runningExam: null,        // {exam, questions:[shuffled with mapped correctIndex], answers:{}, startedAt, duration}
+  currentQIndex: 0,
+  timeLeft: 0,
+  timerHandle: null,
+  lastResult: null,
+  history: [],
+  loading: false,
+  msg: null,
+};
+
+function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+function qs(sel,root=document){ return root.querySelector(sel); }
+function esc(str){ return String(str||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
+
+/* ---------- storage helpers ---------- */
+async function getJSON(key, shared=false, fallback=null){
+  try{
+    const r = await S.get(key, shared);
+    return r ? JSON.parse(r.value) : fallback;
+  }catch(e){ return fallback; }
+}
+async function setJSON(key, value, shared=false){
+  try{ await S.set(key, JSON.stringify(value), shared); }catch(e){ console.error('storage set failed', e); }
+}
+
+async function loadUsers(){ return await getJSON('users_index', true, {}); }
+async function saveUsers(users){ await setJSON('users_index', users, true); }
+
+async function loadBank(username){ return await getJSON('questions:'+username, true, []); }
+async function saveBank(username, bank){ await setJSON('questions:'+username, bank, true); }
+
+async function loadExams(username){ return await getJSON('exams:'+username, true, []); }
+async function saveExams(username, exams){ await setJSON('exams:'+username, exams, true); }
+
+async function loadHistory(username){ return await getJSON('history:'+username, false, []); }
+async function saveHistory(username, hist){ await setJSON('history:'+username, hist, false); }
+
+/* ---------- render root ---------- */
+function render(){
+  const app = qs('#app');
+  app.innerHTML = '';
+  app.appendChild(renderHeader());
+  const main = el('<main></main>');
+  if(!state.currentUser){
+    main.appendChild(renderAuth());
+  } else if(state.view==='bank'){
+    main.appendChild(renderBank());
+  } else if(state.view==='build'){
+    main.appendChild(renderBuild());
+  } else if(state.view==='take'){
+    main.appendChild(renderTakeList());
+  } else if(state.view==='takingExam'){
+    main.appendChild(renderTakingExam());
+  } else if(state.view==='result'){
+    main.appendChild(renderResult());
+  } else if(state.view==='history'){
+    main.appendChild(renderHistory());
+  }
+  app.appendChild(main);
+  if(state.showQModal) app.appendChild(renderQuestionModal());
+  if(state.showImportModal) app.appendChild(renderImportModal());
+}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  const header = el(`<header class="topbar">
+    <div class="brand"><div class="mark">P</div><div class="name">Phiếu Thi</div></div>
+  </header>`);
+  const right = el('<div style="display:flex; align-items:center; gap:18px;"></div>');
+  if(state.currentUser){
+    const tabs = el(`<nav class="tabs">
+      <button data-v="bank">Ngân hàng câu hỏi</button>
+      <button data-v="build">Tạo đề thi</button>
+      <button data-v="take">Làm bài thi</button>
+      <button data-v="history">Lịch sử</button>
+    </nav>`);
+    tabs.querySelectorAll('button').forEach(b=>{
+      if(b.dataset.v===state.view || (state.view==='takingExam' && b.dataset.v==='take') || (state.view==='result' && b.dataset.v==='take')) b.classList.add('active');
+      b.onclick = ()=>{ state.view=b.dataset.v; render(); refreshData(); };
+    });
+    header.appendChild(tabs);
+    const userbox = el(`<div class="userbox">
+      <span class="pill">👤 ${esc(state.currentUser.fullname)}</span>
+      <button class="btn-ghost-topbar">Đăng xuất</button>
+    </div>`);
+    userbox.querySelector('button').onclick = doLogout;
+    right.appendChild(userbox);
+  }
+  header.appendChild(right);
+  return header;
+}
+
+async function refreshData(){
+  if(!state.currentUser) return;
+  state.bank = await loadBank(state.currentUser.username);
+  state.exams = await loadExams(state.currentUser.username);
+  state.history = await loadHistory(state.currentUser.username);
+  render();
+}
+
+/* =========================================================
+   AUTH
+   ========================================================= */
+function renderAuth(){
+  const wrap = el(`<div class="auth-wrap">
+    <div class="card">
+      <span class="eyebrow">Bắt đầu</span>
+      <h2 class="section-title" style="margin-bottom:18px;">Đăng nhập hệ thống</h2>
+      <div class="auth-tabs">
+        <button data-t="login" class="${state.authTab==='login'?'active':''}">Đăng nhập</button>
+        <button data-t="register" class="${state.authTab==='register'?'active':''}">Đăng ký</button>
+      </div>
+      <div id="auth-form"></div>
+      <div class="quick-login">hoặc <button class="btn-link" id="quick-btn">dùng tài khoản khách nhanh</button></div>
+    </div>
+  </div>`);
+  wrap.querySelectorAll('.auth-tabs button').forEach(b=>{
+    b.onclick=()=>{ state.authTab=b.dataset.t; render(); };
+  });
+  const formHost = wrap.querySelector('#auth-form');
+  formHost.appendChild(state.authTab==='login' ? renderLoginForm() : renderRegisterForm());
+  wrap.querySelector('#quick-btn').onclick = doQuickLogin;
+  return wrap;
+}
+
+function renderLoginForm(){
+  const f = el(`<form>
+    <div class="field"><label>Tên đăng nhập</label><input name="username" required></div>
+    <div class="field"><label>Mật khẩu</label><input name="password" type="password" required></div>
+    <button class="btn-primary" type="submit" style="width:100%;">Đăng nhập</button>
+    <div id="auth-msg"></div>
+  </form>`);
+  f.onsubmit = async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(f);
+    const username = fd.get('username').trim();
+    const password = fd.get('password');
+    const users = await loadUsers();
+    const u = users[username];
+    const msgHost = f.querySelector('#auth-msg');
+    if(!u || u.password !== password){
+      msgHost.innerHTML = '<div class="form-msg err">Sai tên đăng nhập hoặc mật khẩu.</div>';
+      return;
+    }
+    state.currentUser = { username, fullname:u.fullname };
+    state.view = 'bank';
+    await refreshData();
+  };
+  return f;
+}
+
+function renderRegisterForm(){
+  const f = el(`<form>
+    <div class="field"><label>Họ và tên</label><input name="fullname" required></div>
+    <div class="field"><label>Tên đăng nhập</label><input name="username" required></div>
+    <div class="field"><label>Mật khẩu</label><input name="password" type="password" required minlength="4"></div>
+    <button class="btn-primary" type="submit" style="width:100%;">Tạo tài khoản</button>
+    <div id="auth-msg"></div>
+  </form>`);
+  f.onsubmit = async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(f);
+    const fullname = fd.get('fullname').trim();
+    const username = fd.get('username').trim();
+    const password = fd.get('password');
+    const msgHost = f.querySelector('#auth-msg');
+    if(!username || !password){ return; }
+    const users = await loadUsers();
+    if(users[username]){
+      msgHost.innerHTML = '<div class="form-msg err">Tên đăng nhập đã tồn tại.</div>';
+      return;
+    }
+    users[username] = { fullname, password };
+    await saveUsers(users);
+    msgHost.innerHTML = '<div class="form-msg ok">Tạo tài khoản thành công! Đang đăng nhập...</div>';
+    setTimeout(async ()=>{
+      state.currentUser = { username, fullname };
+      state.view = 'bank';
+      await refreshData();
+    }, 500);
+  };
+  return f;
+}
+
+async function doQuickLogin(){
+  const username = 'khach_'+uid().slice(0,6);
+  const fullname = 'Khách '+username.slice(-4);
+  const users = await loadUsers();
+  users[username] = { fullname, password:'' };
+  await saveUsers(users);
+  state.currentUser = { username, fullname };
+  state.view = 'bank';
+  await refreshData();
+}
+
+function doLogout(){
+  if(state.timerHandle) clearInterval(state.timerHandle);
+  state.currentUser = null;
+  state.view = 'auth';
+  state.runningExam = null;
+  render();
+}
+
+/* =========================================================
+   NGÂN HÀNG CÂU HỎI
+   ========================================================= */
+function renderBank(){
+  const wrap = el('<div></div>');
+  wrap.appendChild(el(`<span class="eyebrow">Quản lý nội dung</span>`));
+  wrap.appendChild(el(`<h2 class="section-title">Ngân hàng câu hỏi</h2>`));
+  wrap.appendChild(el(`<p class="section-sub">Tạo, chỉnh sửa và phân loại câu hỏi theo chủ đề, độ khó. Có thể nhập hàng loạt từ Excel hoặc Word.</p>`));
+
+  const toolbar = el(`<div class="toolbar">
+    <button class="btn-primary" id="add-q">+ Thêm câu hỏi</button>
+    <button class="btn-outline" id="import-q">⇪ Nhập từ file</button>
+    <div class="spacer"></div>
+    <select id="f-cat"><option value="">Tất cả chủ đề</option></select>
+    <select id="f-diff"><option value="">Tất cả độ khó</option><option value="de">Dễ</option><option value="tb">Trung bình</option><option value="kho">Khó</option></select>
+  </div>`);
+  const cats = [...new Set(state.bank.map(q=>q.category).filter(Boolean))];
+  cats.forEach(c=> toolbar.querySelector('#f-cat').appendChild(el(`<option value="${esc(c)}">${esc(c)}</option>`)));
+  toolbar.querySelector('#f-cat').value = state.filterCat;
+  toolbar.querySelector('#f-diff').value = state.filterDiff;
+  toolbar.querySelector('#add-q').onclick = ()=>{ state.editingQuestion=null; state.showQModal=true; render(); };
+  toolbar.querySelector('#import-q').onclick = ()=>{ state.showImportModal=true; render(); };
+  toolbar.querySelector('#f-cat').onchange = (e)=>{ state.filterCat=e.target.value; render(); };
+  toolbar.querySelector('#f-diff').onchange = (e)=>{ state.filterDiff=e.target.value; render(); };
+  wrap.appendChild(toolbar);
+
+  const filtered = state.bank.filter(q=>
+    (!state.filterCat || q.category===state.filterCat) &&
+    (!state.filterDiff || q.difficulty===state.filterDiff)
+  );
+
+  const card = el('<div class="card"></div>');
+  if(filtered.length===0){
+    card.appendChild(el(`<div class="empty">Chưa có câu hỏi nào. Bấm "+ Thêm câu hỏi" hoặc nhập từ file Excel/Word.</div>`));
+  } else {
+    const table = el(`<table><thead><tr>
+      <th style="width:40%">Nội dung câu hỏi</th><th>Đáp án đúng</th><th>Chủ đề</th><th>Độ khó</th><th></th>
+    </tr></thead><tbody></tbody></table>`);
+    const tbody = table.querySelector('tbody');
+    filtered.forEach(q=>{
+      const diffLabel = {de:'Dễ', tb:'Trung bình', kho:'Khó'}[q.difficulty] || q.difficulty;
+      const diffClass = {de:'diff-de', tb:'diff-tb', kho:'diff-kho'}[q.difficulty] || '';
+      const tr = el(`<tr>
+        <td>${esc(q.content)}</td>
+        <td><b>${esc(q.options[q.correctIndex] || '')}</b></td>
+        <td>${q.category ? `<span class="tag cat">${esc(q.category)}</span>` : '—'}</td>
+        <td><span class="tag ${diffClass}">${esc(diffLabel)}</span></td>
+        <td style="white-space:nowrap;">
+          <button class="btn-sm btn-outline" data-act="edit">Sửa</button>
+          <button class="btn-danger-text" data-act="del">Xóa</button>
+        </td>
+      </tr>`);
+      tr.querySelector('[data-act=edit]').onclick = ()=>{ state.editingQuestion=q; state.showQModal=true; render(); };
+      tr.querySelector('[data-act=del]').onclick = async ()=>{
+        if(!confirm('Xóa câu hỏi này?')) return;
+        state.bank = state.bank.filter(x=>x.id!==q.id);
+        await saveBank(state.currentUser.username, state.bank);
+        render();
+      };
+      tbody.appendChild(tr);
+    });
+    card.appendChild(table);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+function renderQuestionModal(){
+  const q = state.editingQuestion;
+  const overlay = el(`<div class="overlay"></div>`);
+  const modal = el(`<div class="modal">
+    <button class="close-x">×</button>
+    <h3>${q ? 'Sửa câu hỏi' : 'Thêm câu hỏi mới'}</h3>
+    <form id="qform">
+      <div class="field"><label>Nội dung câu hỏi</label><textarea name="content" rows="2" required style="width:100%;">${q?esc(q.content):''}</textarea></div>
+      <div id="opts"></div>
+      <div class="grid-2">
+        <div class="field"><label>Chủ đề</label><input name="category" value="${q?esc(q.category||''):''}" placeholder="VD: Lịch sử, Toán..."></div>
+        <div class="field"><label>Độ khó</label>
+          <select name="difficulty">
+            <option value="de" ${q&&q.difficulty==='de'?'selected':''}>Dễ</option>
+            <option value="tb" ${(!q||q.difficulty==='tb')?'selected':''}>Trung bình</option>
+            <option value="kho" ${q&&q.difficulty==='kho'?'selected':''}>Khó</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" type="submit" style="width:100%; margin-top:8px;">${q?'Lưu thay đổi':'Thêm câu hỏi'}</button>
+    </form>
+  </div>`);
+  const optsHost = modal.querySelector('#opts');
+  const opts = q ? q.options.slice() : ['','','',''];
+  const correctIdx = q ? q.correctIndex : 0;
+  optsHost.appendChild(el(`<label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--ink-soft);">Các phương án (chọn nút tròn cho đáp án đúng)</label>`));
+  opts.forEach((val,i)=>{
+    const letter = String.fromCharCode(65+i);
+    const row = el(`<div class="option-row">
+      <input type="radio" name="correct" value="${i}" ${i===correctIdx?'checked':''}>
+      <span class="letter">${letter}</span>
+      <input type="text" name="opt${i}" value="${esc(val)}" placeholder="Phương án ${letter}" required>
+    </div>`);
+    optsHost.appendChild(row);
+  });
+  const close = ()=>{ state.showQModal=false; render(); };
+  overlay.onclick = (e)=>{ if(e.target===overlay) close(); };
+  modal.querySelector('.close-x').onclick = close;
+  modal.querySelector('#qform').onsubmit = async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const options = [0,1,2,3].map(i=>fd.get('opt'+i));
+    const correctIndex = parseInt(fd.get('correct'));
+    const newQ = {
+      id: q ? q.id : uid(),
+      content: fd.get('content').trim(),
+      options,
+      correctIndex,
+      category: fd.get('category').trim(),
+      difficulty: fd.get('difficulty'),
+    };
+    if(q){
+      state.bank = state.bank.map(x=>x.id===q.id?newQ:x);
+    } else {
+      state.bank.push(newQ);
+    }
+    await saveBank(state.currentUser.username, state.bank);
+    close();
+  };
+  overlay.appendChild(modal);
+  return overlay;
+}
+
+function renderImportModal(){
+  const overlay = el(`<div class="overlay"></div>`);
+  const modal = el(`<div class="modal">
+    <button class="close-x">×</button>
+    <h3>Nhập câu hỏi hàng loạt</h3>
+    <p class="section-sub" style="margin-bottom:14px;">
+      <b>File Excel (.xlsx):</b> cột theo thứ tự — Câu hỏi | A | B | C | D | Đáp án đúng (A/B/C/D) | Chủ đề | Độ khó (de/tb/kho). Dòng đầu là tiêu đề sẽ được bỏ qua.<br><br>
+      <b>File Word (.docx):</b> mỗi câu theo định dạng:<br>
+      <span class="mono">Câu 1: Nội dung câu hỏi<br>A. Phương án 1<br>B. Phương án 2<br>C. Phương án 3<br>D. Phương án 4<br>Đáp án: A</span>
+    </p>
+    <label class="dropzone" id="dz">
+      <div class="icon">⇪</div>
+      <div><b>Bấm để chọn file</b> hoặc kéo thả vào đây</div>
+      <div class="helper">Hỗ trợ .xlsx, .xls, .docx</div>
+      <input type="file" id="import-file" accept=".xlsx,.xls,.docx" style="display:none;">
+    </label>
+    <div id="import-status" style="margin-top:14px;"></div>
+  </div>`);
+  const close = ()=>{ state.showImportModal=false; render(); };
+  overlay.onclick=(e)=>{ if(e.target===overlay) close(); };
+  modal.querySelector('.close-x').onclick = close;
+  const dz = modal.querySelector('#dz');
+  const fileInput = modal.querySelector('#import-file');
+  dz.onclick = ()=> fileInput.click();
+  fileInput.onchange = async ()=>{
+    const file = fileInput.files[0];
+    if(!file) return;
+    const statusHost = modal.querySelector('#import-status');
+    statusHost.innerHTML = '<div class="form-msg ok">Đang xử lý file...</div>';
+    try{
+      let imported = [];
+      if(file.name.match(/\.xlsx?$/i)){
+        imported = await parseExcelFile(file);
+      } else if(file.name.match(/\.docx$/i)){
+        imported = await parseWordFile(file);
+      } else {
+        throw new Error('Định dạng file không được hỗ trợ.');
+      }
+      if(imported.length===0){
+        statusHost.innerHTML = '<div class="form-msg err">Không tìm thấy câu hỏi hợp lệ trong file.</div>';
+        return;
+      }
+      state.bank = state.bank.concat(imported);
+      await saveBank(state.currentUser.username, state.bank);
+      statusHost.innerHTML = `<div class="form-msg ok">Đã nhập thành công ${imported.length} câu hỏi!</div>`;
+      setTimeout(close, 900);
+    }catch(err){
+      statusHost.innerHTML = `<div class="form-msg err">Lỗi: ${esc(err.message)}</div>`;
+    }
+  };
+  overlay.appendChild(modal);
+  return overlay;
+}
+
+async function parseExcelFile(file){
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type:'array'});
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, {header:1});
+  const out = [];
+  rows.forEach((row, idx)=>{
+    if(idx===0) return; // header
+    if(!row || !row[0]) return;
+    const [content,a,b,c,d,ans,category,difficulty] = row;
+    const options = [a,b,c,d].map(x=>String(x??''));
+    const letterMap = {A:0,B:1,C:2,D:3};
+    const correctIndex = letterMap[String(ans||'').trim().toUpperCase()] ?? 0;
+    let diff = String(difficulty||'tb').trim().toLowerCase();
+    if(!['de','tb','kho'].includes(diff)) diff='tb';
+    out.push({
+      id: uid(),
+      content: String(content).trim(),
+      options,
+      correctIndex,
+      category: String(category||'').trim(),
+      difficulty: diff,
+    });
+  });
+  return out;
+}
+
+async function parseWordFile(file){
+  const buf = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({arrayBuffer:buf});
+  const text = result.value;
+  const lines = text.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+  const out = [];
+  let current = null;
+  const qStart = /^(câu\s*\d+|question\s*\d+|\d+[\.\)])\s*[:.\-]?\s*(.*)/i;
+  const optStart = /^([A-D])[\.\)]\s*(.*)/i;
+  const ansStart = /^(đáp\s*án|answer)\s*[:\-]?\s*([A-D])/i;
+  lines.forEach(line=>{
+    const qm = line.match(qStart);
+    const om = line.match(optStart);
+    const am = line.match(ansStart);
+    if(am){
+      if(current) current.correctIndex = 'ABCD'.indexOf(am[2].toUpperCase());
+      return;
+    }
+    if(om && current && current.options.length<4){
+      current.options.push(om[2].trim());
+      return;
+    }
+    if(qm){
+      if(current && current.content && current.options.length>=2) out.push(finalizeImported(current));
+      current = { content: qm[2].trim(), options: [], correctIndex:0, category:'', difficulty:'tb' };
+      return;
+    }
+    // continuation line: append to question content if no options started yet
+    if(current && current.options.length===0 && current.content){
+      current.content += ' ' + line;
+    }
+  });
+  if(current && current.content && current.options.length>=2) out.push(finalizeImported(current));
+  return out;
+}
+function finalizeImported(q){
+  while(q.options.length<4) q.options.push('');
+  return { id:uid(), content:q.content, options:q.options.slice(0,4), correctIndex:q.correctIndex||0, category:q.category||'', difficulty:q.difficulty||'tb' };
+}
+
+/* =========================================================
+   TẠO ĐỀ THI
+   ========================================================= */
+function renderBuild(){
+  const wrap = el('<div></div>');
+  wrap.appendChild(el(`<span class="eyebrow">Cấu trúc đề</span>`));
+  wrap.appendChild(el(`<h2 class="section-title">Tạo đề thi</h2>`));
+  wrap.appendChild(el(`<p class="section-sub">Chọn số câu theo chủ đề/độ khó, đặt thời gian và điểm số. Bật trộn đề để mỗi thí sinh nhận một biến thể khác nhau.</p>`));
+
+  if(state.bank.length===0){
+    wrap.appendChild(el(`<div class="empty">Ngân hàng câu hỏi đang trống. Hãy thêm câu hỏi trước khi tạo đề thi.</div>`));
+    return wrap;
+  }
+
+  const card = el('<div class="card"></div>');
+  const cats = [...new Set(state.bank.map(q=>q.category).filter(Boolean))];
+  const catCounts = {};
+  cats.forEach(c=> catCounts[c] = state.bank.filter(q=>q.category===c).length);
+
+  const form = el(`<form id="buildform">
+    <div class="grid-2">
+      <div class="field"><label>Tên đề thi</label><input name="title" required placeholder="VD: Kiểm tra 15 phút - Chương 1"></div>
+      <div class="field"><label>Thời gian làm bài (phút)</label><input name="duration" type="number" min="1" value="15" required></div>
+    </div>
+    <div class="field">
+      <label>Chọn câu hỏi theo chủ đề (số lượng lấy từ mỗi chủ đề)</label>
+      <div id="cat-picker"></div>
+      <div class="helper">Tổng ngân hàng: ${state.bank.length} câu. Để trống = lấy 0 câu từ chủ đề đó.</div>
+    </div>
+    <div class="field">
+      <label>Tổng điểm bài thi</label>
+      <input name="totalScore" type="number" min="1" value="10" required>
+      <div class="helper">Điểm mỗi câu = Tổng điểm ÷ Số câu, tự động tính khi chấm.</div>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="shuffle" name="shuffle" checked>
+      <label for="shuffle">Trộn thứ tự câu hỏi &amp; đáp án ngẫu nhiên cho mỗi thí sinh (chống gian lận)</label>
+    </div>
+    <button class="btn-primary" type="submit" style="width:100%; margin-top:12px;">Tạo đề thi</button>
+    <div id="build-msg"></div>
+  </form>`);
+
+  const picker = form.querySelector('#cat-picker');
+  if(cats.length===0){
+    picker.appendChild(el(`<div class="helper">Các câu hỏi hiện chưa gán chủ đề — đề thi sẽ lấy ngẫu nhiên từ toàn bộ ngân hàng.</div>`));
+    picker.appendChild(el(`<div class="field" style="margin-top:8px;"><label>Số câu lấy ngẫu nhiên</label><input name="cat__all" type="number" min="0" max="${state.bank.length}" value="${Math.min(10,state.bank.length)}"></div>`));
+  } else {
+    cats.forEach(c=>{
+      picker.appendChild(el(`<div class="field" style="margin-bottom:8px;">
+        <label>${esc(c)} <span class="helper">(tối đa ${catCounts[c]} câu)</span></label>
+        <input name="cat__${esc(c)}" type="number" min="0" max="${catCounts[c]}" value="0">
+      </div>`));
+    });
+  }
+
+  form.onsubmit = async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(form);
+    const title = fd.get('title').trim();
+    const duration = parseInt(fd.get('duration'));
+    const totalScore = parseFloat(fd.get('totalScore'));
+    const shuffle = !!fd.get('shuffle');
+    let selectedIds = [];
+    if(cats.length===0){
+      const n = parseInt(fd.get('cat__all')||0);
+      const shuffled = [...state.bank].sort(()=>Math.random()-0.5);
+      selectedIds = shuffled.slice(0,n).map(q=>q.id);
+    } else {
+      cats.forEach(c=>{
+        const n = parseInt(fd.get('cat__'+c)||0);
+        if(n<=0) return;
+        const pool = state.bank.filter(q=>q.category===c);
+        const shuffled = [...pool].sort(()=>Math.random()-0.5);
+        selectedIds.push(...shuffled.slice(0,n).map(q=>q.id));
+      });
+    }
+    const msgHost = form.querySelector('#build-msg');
+    if(selectedIds.length===0){
+      msgHost.innerHTML = '<div class="form-msg err">Vui lòng chọn ít nhất 1 câu hỏi cho đề thi.</div>';
+      return;
+    }
+    const exam = {
+      id: uid(),
+      title, duration, totalScore, shuffle,
+      questionIds: selectedIds,
+      createdBy: state.currentUser.username,
+      createdAt: Date.now(),
+    };
+    state.exams.push(exam);
+    await saveExams(state.currentUser.username, state.exams);
+    msgHost.innerHTML = `<div class="form-msg ok">Đã tạo đề "${esc(title)}" gồm ${selectedIds.length} câu hỏi!</div>`;
+    form.reset();
+    setTimeout(()=>{ state.view='take'; render(); refreshData(); }, 700);
+  };
+
+  card.appendChild(form);
+  wrap.appendChild(card);
+
+  if(state.exams.length){
+    wrap.appendChild(el(`<h3 style="margin:30px 0 14px;">Đề thi đã tạo</h3>`));
+    const list = el('<div class="card"></div>');
+    const table = el(`<table><thead><tr><th>Tên đề</th><th>Số câu</th><th>Thời gian</th><th>Trộn đề</th><th></th></tr></thead><tbody></tbody></table>`);
+    const tbody = table.querySelector('tbody');
+    state.exams.forEach(ex=>{
+      const tr = el(`<tr>
+        <td><b>${esc(ex.title)}</b></td>
+        <td>${ex.questionIds.length}</td>
+        <td>${ex.duration} phút</td>
+        <td>${ex.shuffle ? '✓ Có' : '— Không'}</td>
+        <td><button class="btn-danger-text" data-id="${ex.id}">Xóa</button></td>
+      </tr>`);
+      tr.querySelector('button').onclick = async ()=>{
+        if(!confirm('Xóa đề thi này?')) return;
+        state.exams = state.exams.filter(x=>x.id!==ex.id);
+        await saveExams(state.currentUser.username, state.exams);
+        render();
+      };
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    list.appendChild(table);
+    wrap.appendChild(list);
+  }
+  return wrap;
+}
+
+/* =========================================================
+   LÀM BÀI THI — danh sách
+   ========================================================= */
+function renderTakeList(){
+  const wrap = el('<div></div>');
+  wrap.appendChild(el(`<span class="eyebrow">Phòng thi</span>`));
+  wrap.appendChild(el(`<h2 class="section-title">Chọn đề để làm bài</h2>`));
+  wrap.appendChild(el(`<p class="section-sub">Mỗi lượt làm bài có thể được trộn ngẫu nhiên câu hỏi và đáp án nếu đề thi bật chế độ chống gian lận.</p>`));
+
+  if(state.exams.length===0){
+    wrap.appendChild(el(`<div class="empty">Chưa có đề thi nào. Hãy tạo đề thi ở mục "Tạo đề thi".</div>`));
+    return wrap;
+  }
+
+  const grid = el('<div class="exam-grid"></div>');
+  state.exams.forEach(ex=>{
+    const card = el(`<div class="exam-card">
+      <span class="shuffle-badge">${ex.shuffle ? '🔀 Trộn đề' : 'Thứ tự cố định'}</span>
+      <h3 style="margin-top:12px; font-size:18px;">${esc(ex.title)}</h3>
+      <div class="exam-meta">
+        <span>📄 ${ex.questionIds.length} câu</span>
+        <span>⏱ ${ex.duration} phút</span>
+        <span>🎯 ${ex.totalScore} điểm</span>
+      </div>
+      <button class="btn-primary" style="width:100%;">Bắt đầu làm bài</button>
+    </div>`);
+    card.querySelector('button').onclick = ()=> startExam(ex);
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function startExam(exam){
+  const questions = exam.questionIds
+    .map(id=>state.bank.find(q=>q.id===id))
+    .filter(Boolean)
+    .map(q=>{
+      let options = q.options.map((text,i)=>({text, isCorrect:i===q.correctIndex}));
+      if(exam.shuffle){ options = options.sort(()=>Math.random()-0.5); }
+      return { id:q.id, content:q.content, category:q.category, options };
+    });
+  const finalQuestions = exam.shuffle ? questions.sort(()=>Math.random()-0.5) : questions;
+  state.runningExam = {
+    exam, questions: finalQuestions, answers:{}, startedAt: Date.now(),
+  };
+  state.currentQIndex = 0;
+  state.timeLeft = exam.duration*60;
+  state.view = 'takingExam';
+  render();
+  if(state.timerHandle) clearInterval(state.timerHandle);
+  state.timerHandle = setInterval(()=>{
+    state.timeLeft--;
+    if(state.timeLeft<=0){
+      clearInterval(state.timerHandle);
+      submitExam(true);
+      return;
+    }
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function updateTimerDisplay(){
+  const t = qs('.timer');
+  if(!t) return;
+  const m = Math.floor(state.timeLeft/60), s = state.timeLeft%60;
+  t.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  t.classList.toggle('low', state.timeLeft<60);
+}
+
+function renderTakingExam(){
+  const re = state.runningExam;
+  const wrap = el('<div></div>');
+  const m = Math.floor(state.timeLeft/60), s = state.timeLeft%60;
+  const header = el(`<div class="exam-header">
+    <div><div style="font-family:'Lora',serif; font-size:17px; font-weight:700;">${esc(re.exam.title)}</div>
+    <div style="font-size:12.5px; opacity:.75;">${re.questions.length} câu · ${re.exam.totalScore} điểm</div></div>
+    <div class="timer">${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</div>
+  </div>`);
+  wrap.appendChild(header);
+
+  const qnav = el('<div class="qnav"></div>');
+  re.questions.forEach((q,i)=>{
+    const b = el(`<button>${i+1}</button>`);
+    if(re.answers[q.id]!==undefined) b.classList.add('answered');
+    if(i===state.currentQIndex) b.classList.add('current');
+    b.onclick = ()=>{ state.currentQIndex=i; render(); };
+    qnav.appendChild(b);
+  });
+  wrap.appendChild(qnav);
+
+  const q = re.questions[state.currentQIndex];
+  const qcard = el(`<div class="question-card">
+    <span class="qtag">CÂU ${state.currentQIndex+1} / ${re.questions.length}${q.category?' · '+esc(q.category):''}</span>
+    <div class="qtext">${esc(q.content)}</div>
+    <div class="choices"></div>
+  </div>`);
+  const choicesHost = qcard.querySelector('.choices');
+  q.options.forEach((opt,i)=>{
+    const letter = String.fromCharCode(65+i);
+    const selected = re.answers[q.id]===i;
+    const row = el(`<div class="choice ${selected?'selected':''}">
+      <span class="clet">${letter}.</span><span>${esc(opt.text)}</span>
+    </div>`);
+    row.onclick = ()=>{ re.answers[q.id]=i; render(); };
+    choicesHost.appendChild(row);
+  });
+  wrap.appendChild(qcard);
+
+  const nav = el(`<div style="display:flex; justify-content:space-between; margin-top:20px;">
+    <button class="btn-outline" id="prev-btn" ${state.currentQIndex===0?'disabled':''}>← Câu trước</button>
+    <div style="display:flex; gap:10px;">
+      ${state.currentQIndex===re.questions.length-1
+        ? '<button class="btn-red" id="submit-btn">Nộp bài</button>'
+        : '<button class="btn-primary" id="next-btn">Câu tiếp →</button>'}
+    </div>
+  </div>`);
+  const prevBtn = nav.querySelector('#prev-btn');
+  if(prevBtn) prevBtn.onclick = ()=>{ state.currentQIndex--; render(); };
+  const nextBtn = nav.querySelector('#next-btn');
+  if(nextBtn) nextBtn.onclick = ()=>{ state.currentQIndex++; render(); };
+  const submitBtn = nav.querySelector('#submit-btn');
+  if(submitBtn) submitBtn.onclick = ()=>{ if(confirm('Nộp bài ngay bây giờ?')) submitExam(false); };
+  wrap.appendChild(nav);
+
+  return wrap;
+}
+
+async function submitExam(autoSubmitted){
+  if(state.timerHandle) clearInterval(state.timerHandle);
+  const re = state.runningExam;
+  const perQ = re.exam.totalScore / re.questions.length;
+  let correctCount = 0;
+  const detail = re.questions.map(q=>{
+    const chosenIdx = re.answers[q.id];
+    const correctIdx = q.options.findIndex(o=>o.isCorrect);
+    const isCorrect = chosenIdx===correctIdx;
+    if(isCorrect) correctCount++;
+    return { content:q.content, options:q.options, chosenIdx, correctIdx, isCorrect };
+  });
+  const score = Math.round(correctCount*perQ*100)/100;
+  const result = {
+    id: uid(),
+    examId: re.exam.id,
+    examTitle: re.exam.title,
+    score, totalScore: re.exam.totalScore,
+    correctCount, totalQuestions: re.questions.length,
+    date: Date.now(),
+    autoSubmitted,
+    detail,
+  };
+  state.history.unshift(result);
+  await saveHistory(state.currentUser.username, state.history);
+  state.lastResult = result;
+  state.runningExam = null;
+  state.view = 'result';
+  render();
+}
+
+/* =========================================================
+   KẾT QUẢ
+   ========================================================= */
+function renderResult(){
+  const r = state.lastResult;
+  const wrap = el('<div></div>');
+  const pct = Math.round((r.correctCount/r.totalQuestions)*100);
+  wrap.appendChild(el(`<div class="score-hero">
+    <div class="eyebrow">${r.autoSubmitted? 'Tự động nộp khi hết giờ' : 'Đã nộp bài'}</div>
+    <div class="score-num">${r.score}<span style="font-size:24px; color:var(--ink-soft);">/${r.totalScore}</span></div>
+    <div class="score-label">${esc(r.examTitle)} · Đúng ${r.correctCount}/${r.totalQuestions} câu (${pct}%)</div>
+  </div>`));
+
+  r.detail.forEach((d,i)=>{
+    const qcard = el(`<div class="question-card">
+      <span class="qtag">CÂU ${i+1}</span>
+      <div class="qtext">${esc(d.content)}</div>
+      <div class="choices"></div>
+    </div>`);
+    const host = qcard.querySelector('.choices');
+    d.options.forEach((opt,idx)=>{
+      let cls='';
+      if(idx===d.correctIdx) cls='correct';
+      else if(idx===d.chosenIdx && !d.isCorrect) cls='wrong';
+      const letter = String.fromCharCode(65+idx);
+      host.appendChild(el(`<div class="choice ${cls}"><span class="clet">${letter}.</span><span>${esc(opt.text)}</span>${idx===d.correctIdx?' ✓':''}</div>`));
+    });
+    wrap.appendChild(qcard);
+  });
+
+  const back = el(`<button class="btn-primary" style="margin-top:10px;">Quay lại danh sách đề thi</button>`);
+  back.onclick = ()=>{ state.view='take'; render(); };
+  wrap.appendChild(back);
+  return wrap;
+}
+
+/* =========================================================
+   LỊCH SỬ
+   ========================================================= */
+function renderHistory(){
+  const wrap = el('<div></div>');
+  wrap.appendChild(el(`<span class="eyebrow">Theo dõi tiến độ</span>`));
+  wrap.appendChild(el(`<h2 class="section-title">Lịch sử làm bài</h2>`));
+  wrap.appendChild(el(`<p class="section-sub">Toàn bộ kết quả các lần làm bài của bạn.</p>`));
+
+  if(state.history.length===0){
+    wrap.appendChild(el(`<div class="empty">Bạn chưa làm bài thi nào.</div>`));
+    return wrap;
+  }
+  const card = el('<div class="card"></div>');
+  state.history.forEach(r=>{
+    const d = new Date(r.date);
+    const dateStr = d.toLocaleString('vi-VN');
+    const pct = Math.round((r.correctCount/r.totalQuestions)*100);
+    const row = el(`<div class="hist-row">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="ticket">${pct}%</div>
+        <div>
+          <div style="font-weight:600;">${esc(r.examTitle)}</div>
+          <div class="helper">${dateStr} · ${r.correctCount}/${r.totalQuestions} câu đúng</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div class="mono" style="font-weight:700; color:var(--red); font-size:18px;">${r.score}/${r.totalScore}</div>
+        <button class="btn-link" style="margin-top:4px;">Xem chi tiết</button>
+      </div>
+    </div>`);
+    row.querySelector('button').onclick = ()=>{ state.lastResult=r; state.view='result'; render(); };
+    card.appendChild(row);
+  });
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- init ---------- */
+render();
+</script>
+</body>
+</html>
